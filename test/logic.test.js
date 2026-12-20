@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { RINGS, createState, hop, drop, step } from '../logic.js';
+import { RINGS, RADII, createState, hop, drop, step } from '../logic.js';
 
 test('hop moves out one ring and wraps from outermost to innermost', () => {
   const s = createState();
@@ -57,16 +57,38 @@ test('step on a finished run changes nothing', () => {
   assert.equal(JSON.stringify(s), before);
 });
 
-test('spawned comets never start near the player on its ring', () => {
-  for (let seed = 0; seed < 200; seed++) {
+test('a comet spawned on the player ring is at least 0.7 s from contact', () => {
+  const TAU = 2 * Math.PI;
+  for (let seed = 0; seed < 500; seed++) {
     const s = createState();
+    s.time = (seed % 10) * 10; // early and late game speeds
     s.spawnIn = 0;
-    let x = seed / 200;
-    step(s, 0.01, () => (x = (x * 9301 + 0.49297) % 1));
+    let x = seed / 500;
+    step(s, 0.001, () => (x = (x * 9301 + 0.49297) % 1));
     for (const c of s.comets) {
       if (c.ring !== s.ring) continue;
-      const d = Math.abs(((c.angle - s.angle + 3 * Math.PI) % (2 * Math.PI)) - Math.PI);
-      assert.ok(d >= 0.6, `comet ${d} rad from player`);
+      const v = c.dir * c.speed - s.speed; // comet speed relative to player
+      const g = (((c.angle - s.angle) % TAU) + TAU) % TAU; // comet ahead of player by g
+      const dist = v < 0 ? g : TAU - g;
+      const ttc = (dist - 0.2) / Math.abs(v);
+      assert.ok(ttc >= 0.7, `time to contact ${ttc.toFixed(2)} s`);
     }
   }
+});
+
+test('a freshly spawned comet cannot hit during its fade-in', () => {
+  const s = createState();
+  s.comets = [{ ring: 0, angle: 0, dir: 1, speed: 0, age: 0 }];
+  assert.equal(step(s, 0.01).hit, false);
+});
+
+test('hit distance matches on-screen size: same angle hits inner ring, misses outer', () => {
+  const inner = createState();
+  inner.comets = [{ ring: 0, angle: 0.12, dir: 1, speed: 0 }];
+  assert.equal(step(inner, 0.0001).hit, true);
+  const outer = createState();
+  outer.ring = RINGS - 1;
+  outer.comets = [{ ring: RINGS - 1, angle: 0.12, dir: 1, speed: 0 }];
+  assert.equal(step(outer, 0.0001).hit, false);
+  assert.equal(RADII.length, RINGS);
 });

@@ -1,9 +1,8 @@
-import { RINGS, createState, hop, drop, step } from './logic.js';
+import { RINGS, RADII, createState, hop, drop, step } from './logic.js';
 
 const cv = document.getElementById('c');
 const ctx = cv.getContext('2d');
 const $ = (id) => document.getElementById(id);
-const RADII = [0.18, 0.29, 0.4]; // ring radius as a share of the short screen side
 const BEST_KEY = 'orbithop.best';
 
 // localStorage throws in some private modes: play on, just without a saved best.
@@ -12,7 +11,7 @@ const saveBest = (v) => { try { localStorage.setItem(BEST_KEY, String(v)); } cat
 
 let best = loadBest();
 let s = createState();
-let playing = false, endedAt = -Infinity, last = 0, shownR = 0, flash = 0;
+let playing = false, paused = false, endedAt = -Infinity, last = 0, shownR = 0, flash = 0;
 let W = 0, H = 0, S = 0;
 
 const stars = Array.from({ length: 90 }, () => ({ x: Math.random(), y: Math.random(), r: Math.random() * 1.3 + 0.3, p: Math.random() * 6 }));
@@ -35,9 +34,8 @@ function hud() {
 }
 
 function start() {
-  s = createState();
-  playing = true;
-  shownR = ringR(0);
+  if (!paused) { s = createState(); shownR = ringR(0); }
+  playing = true; paused = false;
   $('overlay').classList.add('hidden');
   hud();
 }
@@ -47,6 +45,7 @@ function end() {
   if (navigator.vibrate) navigator.vibrate(80);
   if (s.score > best) { best = s.score; saveBest(best); }
   $('result').textContent = `Score ${s.score} · Best ${best}`;
+  $('go').textContent = 'Tap to play';
   $('overlay').classList.remove('hidden');
   hud();
 }
@@ -111,7 +110,7 @@ function draw(t) {
 
   for (const c of s.comets) {
     const r = ringR(c.ring);
-    const fade = Math.min(1, c.life ?? 1);
+    const fade = Math.max(0, Math.min(1, c.life ?? 1, (c.age ?? 1) / 0.4));
     ctx.globalAlpha = fade;
     for (let i = 8; i >= 1; i--) {
       const [x, y] = pos(c.ring, c.angle - c.dir * i * 0.045, r);
@@ -126,7 +125,7 @@ function draw(t) {
 
   // Ease the moon between rings so a hop reads as motion.
   shownR += (ringR(s.ring) - shownR) * 0.3;
-  if (playing || s.over) {
+  if (playing || paused || s.over) {
     const [x, y] = pos(s.ring, s.angle, shownR);
     glow(x, y, S * 0.06, 'rgba(255,255,255,0.35)');
     ctx.fillStyle = s.over ? '#ff8f8f' : '#ffffff';
@@ -151,7 +150,15 @@ function frame(t) {
   requestAnimationFrame(frame);
 }
 
-document.addEventListener('visibilitychange', () => { last = 0; });
+// Leaving the app (notification, app switch) pauses the run instead of playing on blind.
+document.addEventListener('visibilitychange', () => {
+  last = 0;
+  if (!document.hidden || !playing) return;
+  playing = false; paused = true; endedAt = performance.now();
+  $('result').textContent = `Paused · Score ${s.score}`;
+  $('go').textContent = 'Tap to resume';
+  $('overlay').classList.remove('hidden');
+});
 hud();
 requestAnimationFrame(frame);
 

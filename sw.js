@@ -1,5 +1,5 @@
-// shortcut: cache-first, so players get a new deploy only when CACHE changes. Bump the version on every release.
-const CACHE = 'orbithop-v1';
+// Network-first: online players always get the latest deploy; offline falls back to the cache.
+const CACHE = 'orbithop';
 const FILES = ['./', 'index.html', 'style.css', 'game.js', 'logic.js', 'manifest.webmanifest',
   'icon.svg', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png'];
 
@@ -15,5 +15,11 @@ self.addEventListener('activate', (e) => {
 
 self.addEventListener('fetch', (e) => {
   if (e.request.method !== 'GET') return;
-  e.respondWith(caches.match(e.request, { ignoreSearch: true }).then((hit) => hit || fetch(e.request)));
+  if (new URL(e.request.url).origin !== location.origin) return;
+  e.respondWith(fetch(e.request)
+    .then((res) => {
+      if (res.ok) { const copy = res.clone(); caches.open(CACHE).then((c) => c.put(e.request, copy)); }
+      return res;
+    })
+    .catch(() => caches.match(e.request, { ignoreSearch: true })));
 });

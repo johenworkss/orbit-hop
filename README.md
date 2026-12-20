@@ -26,8 +26,7 @@ The second command needs Playwright with Chromium.
 ## Deploy (Vercel)
 
 Import this repo in Vercel, or run `npx vercel --prod` from this folder. There is no build step.
-
-**On each release, bump `CACHE` in `sw.js`** (for example `orbithop-v2`), or installed copies keep the old version.
+Installed copies pick up a new deploy the next time they open online.
 
 ## Install on a phone
 

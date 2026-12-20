@@ -5,10 +5,12 @@ const root = path.join(__dirname, '..');
 const out = process.argv[2] || '.';
 const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.webmanifest': 'application/manifest+json', '.png': 'image/png', '.svg': 'image/svg+xml' };
 
+let marker = ''; // appended to index.html to simulate a new deploy
 const server = http.createServer((req, res) => {
   const f = path.join(root, decodeURIComponent(req.url.split('?')[0]) === '/' ? 'index.html' : decodeURIComponent(req.url.split('?')[0]));
   if (!f.startsWith(root) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { res.writeHead(404); return res.end(); }
   res.writeHead(200, { 'Content-Type': types[path.extname(f)] || 'application/octet-stream' });
+  if (f.endsWith('index.html')) return res.end(fs.readFileSync(f, 'utf8') + marker);
   fs.createReadStream(f).pipe(res);
 });
 
@@ -86,6 +88,45 @@ const server = http.createServer((req, res) => {
       await page.waitForTimeout(300);
       if (!(await page.$eval('#overlay', (o) => o.classList.contains('hidden')).catch(() => false))) fail('game not playable offline');
     }
+    await ctx.close();
+  }
+
+  // 5. leaving the app pauses the run; tapping resumes it
+  {
+    const ctx = await browser.newContext({ ...devices['iPhone 13'] });
+    const page = await ctx.newPage();
+    await page.goto(url);
+    await page.tap('body');
+    await page.waitForTimeout(300);
+    await page.evaluate(() => {
+      Object.defineProperty(document, 'hidden', { value: true, configurable: true });
+      document.dispatchEvent(new Event('visibilitychange'));
+    });
+    const shown = await page.$eval('#overlay', (o) => !o.classList.contains('hidden'));
+    const text = await page.textContent('#overlay');
+    if (!shown || !/resume/i.test(text)) fail('no pause overlay after leaving the app');
+    await page.evaluate(() => {
+      Object.defineProperty(document, 'hidden', { value: false, configurable: true });
+      document.dispatchEvent(new Event('visibilitychange'));
+    });
+    await page.waitForTimeout(700);
+    await page.tap('body');
+    await page.waitForTimeout(200);
+    if (!(await page.$eval('#overlay', (o) => o.classList.contains('hidden')))) fail('tap did not resume');
+    await ctx.close();
+  }
+
+  // 6. an installed copy picks up a new deploy without a manual cache bump
+  {
+    const ctx = await browser.newContext({ ...devices['Pixel 7'] });
+    const page = await ctx.newPage();
+    await page.goto(url);
+    await page.evaluate(() => navigator.serviceWorker.ready);
+    await page.reload();
+    marker = '<meta name="build" content="2">';
+    await page.reload();
+    if (!(await page.$('meta[name=build]'))) fail('new deploy not shown to installed copy');
+    marker = '';
     await ctx.close();
   }
 
