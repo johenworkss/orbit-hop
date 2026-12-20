@@ -21,8 +21,15 @@
   <h1>ORBIT HOP</h1>
   <p id="result"></p>
   <p class="how">Tap to hop out &middot; Swipe down to drop in</p>
+  <p class="how keys" id="keys" hidden>Keys: Space or &uarr; to hop &middot; &darr; to drop</p>
   <p class="go" id="go">Tap to play</p>
+  <div id="levels" role="group" aria-label="Difficulty">
+    <button type="button" data-level="easy" aria-pressed="false">Easy</button>
+    <button type="button" data-level="normal" aria-pressed="true">Normal</button>
+    <button type="button" data-level="hard" aria-pressed="false">Hard</button>
+  </div>
 </div>
+<p id="hint" aria-live="polite"></p>
 <script type="module" src="game.js"></script>
 </body>
 </html>

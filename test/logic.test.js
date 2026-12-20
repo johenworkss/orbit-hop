@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { RINGS, RADII, createState, hop, drop, step } from '../logic.js';
+import { RINGS, RADII, LEVELS, createState, hop, drop, step, threat } from '../logic.js';
 
 test('hop moves out one ring and wraps from outermost to innermost', () => {
   const s = createState();
@@ -57,10 +57,10 @@ test('step on a finished run changes nothing', () => {
   assert.equal(JSON.stringify(s), before);
 });
 
-test('a comet spawned on the player ring is at least 0.7 s from contact', () => {
+test('a comet spawned on the player ring is at least 0.7 s from contact, on every level', () => {
   const TAU = 2 * Math.PI;
-  for (let seed = 0; seed < 500; seed++) {
-    const s = createState();
+  for (let seed = 0; seed < 1500; seed++) {
+    const s = createState(Object.keys(LEVELS)[seed % 3]);
     s.time = (seed % 10) * 10; // early and late game speeds
     s.spawnIn = 0;
     let x = seed / 500;
@@ -91,4 +91,31 @@ test('hit distance matches on-screen size: same angle hits inner ring, misses ou
   outer.comets = [{ ring: RINGS - 1, angle: 0.12, dir: 1, speed: 0 }];
   assert.equal(step(outer, 0.0001).hit, false);
   assert.equal(RADII.length, RINGS);
+});
+
+test('unknown level falls back to normal', () => {
+  assert.equal(createState('nightmare').level, 'normal');
+  assert.equal(createState().level, 'normal');
+});
+
+test('hard is faster and spawns more comets than easy', () => {
+  const run = (level) => {
+    const s = createState(level); let spawned = 0, x = 0.3;
+    const rand = () => (x = (x * 9301 + 0.49297) % 1);
+    for (let i = 0; i < 3000; i++) { const n = s.comets.length; step(s, 0.02, rand); s.over = false; spawned += Math.max(0, s.comets.length - n); }
+    return { speed: s.speed, spawned };
+  };
+  const easy = run('easy'), hard = run('hard');
+  assert.ok(hard.speed > easy.speed);
+  assert.ok(hard.spawned > easy.spawned, `hard ${hard.spawned} vs easy ${easy.spawned}`);
+});
+
+test('threat reports time to the nearest comet on the player ring only', () => {
+  const s = createState();
+  assert.equal(threat(s), Infinity);
+  s.comets = [{ ring: 1, angle: 0.5, dir: -1, speed: 1 }];
+  assert.equal(threat(s), Infinity);
+  s.comets.push({ ring: 0, angle: 0.5, dir: -1, speed: 1 });
+  const t = threat(s);
+  assert.ok(t > 0 && t < 0.5, `ttc ${t}`);
 });

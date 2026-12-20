@@ -130,6 +130,28 @@ const server = http.createServer((req, res) => {
     await ctx.close();
   }
 
+  // 7. difficulty: picking a level doesn't start a run, sticks after reload; HUD hidden on the menu
+  {
+    const ctx = await browser.newContext({ ...devices['Pixel 7'] });
+    const page = await ctx.newPage();
+    const errs = []; page.on('pageerror', (e) => errs.push(e.message));
+    await page.goto(url);
+    await page.waitForTimeout(700);
+    await page.screenshot({ path: `${out}/menu.png` });
+    if (await page.isVisible('#hud')) fail('HUD visible on the menu');
+    await page.tap('#levels [data-level=hard]');
+    await page.waitForTimeout(300);
+    if (await page.$eval('#overlay', (o) => o.classList.contains('hidden'))) fail('level tap started a run');
+    if ((await page.getAttribute('[data-level=hard]', 'aria-pressed')) !== 'true') fail('hard not selected');
+    await page.reload();
+    if ((await page.getAttribute('[data-level=hard]', 'aria-pressed')) !== 'true') fail('level not remembered');
+    await page.tap('body');
+    await page.waitForTimeout(300);
+    if (!(await page.isVisible('#hud'))) fail('HUD hidden during play');
+    if (errs.length) fail('page errors: ' + errs.join('; '));
+    await ctx.close();
+  }
+
   await browser.close(); server.close();
   console.log(failed ? 'E2E FAILED' : 'E2E OK');
   process.exit(failed ? 1 : 0);
