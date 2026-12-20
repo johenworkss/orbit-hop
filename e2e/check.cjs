@@ -152,6 +152,36 @@ const server = http.createServer((req, res) => {
     await ctx.close();
   }
 
+  // 8. stats panel, sound toggle, daily mode, share after a crash
+  {
+    const ctx = await browser.newContext({ ...devices['Pixel 7'] });
+    const page = await ctx.newPage();
+    const errs = []; page.on('pageerror', (e) => errs.push(e.message));
+    await page.goto(url);
+    await page.tap('#stats-btn');
+    if (!(await page.isVisible('#stats'))) fail('stats panel did not open');
+    if (!/Runs/.test(await page.textContent('#stat-list'))) fail('stats list empty');
+    if ((await page.$$('#skins button')).length !== 4) fail('moon skins missing');
+    await page.screenshot({ path: `${out}/stats.png` });
+    await page.tap('#close-stats');
+    if (await page.isVisible('#stats')) fail('stats panel did not close');
+    if (await page.$eval('#overlay', (o) => o.classList.contains('hidden'))) fail('closing stats started a run');
+    await page.tap('#mute');
+    await page.reload();
+    if ((await page.textContent('#mute')) !== 'Sound off') fail('mute not remembered');
+    await page.tap('#levels [data-level=daily]');
+    if (!(await page.isVisible('#daily-note'))) fail('daily note hidden');
+    await page.tap('#levels [data-level=hard]');
+    await page.tap('body');
+    await page.waitForFunction(() => !document.getElementById('overlay').classList.contains('hidden') || null, null, { timeout: 60000 })
+      .catch(() => fail('run never ended'));
+    await page.waitForTimeout(700);
+    if (!(await page.isVisible('#share'))) fail('no share button after a crash');
+    await page.screenshot({ path: `${out}/over.png` });
+    if (errs.length) fail('page errors: ' + errs.join('; '));
+    await ctx.close();
+  }
+
   await browser.close(); server.close();
   console.log(failed ? 'E2E FAILED' : 'E2E OK');
   process.exit(failed ? 1 : 0);

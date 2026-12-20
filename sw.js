@@ -1,7 +1,7 @@
 // Network-first: online players always get the latest deploy; offline falls back to the cache.
 const CACHE = 'orbithop';
 const FILES = ['./', 'index.html', 'style.css', 'game.js', 'logic.js', 'manifest.webmanifest',
-  'icon.svg', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png'];
+  'audio.js', 'icon.svg', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES)).then(() => self.skipWaiting()));

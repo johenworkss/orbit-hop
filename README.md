@@ -3,6 +3,12 @@
 A one-thumb arcade game. Tap to hop out a ring, swipe down to drop in, dodge comets, grab stardust.
 Installable on Android and iOS home screens; plays offline after the first visit.
 
+- Easy, Normal and Hard, plus a Daily run with the same comet pattern for everyone that day
+- Quick pickups build a combo (up to ×5); a comet that passes close scores a near-miss point
+- Rare power-ups: shield (absorbs one hit), slow-mo, magnet
+- Solar flares from 30 s on Normal (45 s Easy, 20 s Hard): a dashed arc warns, then it burns
+- Moons unlock as you collect stardust; stats, sound toggle and score sharing on the menu
+
 ## Run locally
 
 ```bash

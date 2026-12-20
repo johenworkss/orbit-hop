@@ -16,17 +16,37 @@
 </head>
 <body>
 <canvas id="c"></canvas>
-<div id="hud"><span id="score">0</span><span id="best">Best 0</span></div>
+<div id="hud">
+  <span><span id="score">0</span> <span id="combo"></span></span>
+  <span class="right"><span id="power"></span><span id="best">Best 0</span></span>
+</div>
 <div id="overlay">
+  <div id="corner">
+    <button type="button" id="mute" aria-pressed="true">Sound on</button>
+    <button type="button" id="stats-btn">Stats</button>
+  </div>
   <h1>ORBIT HOP</h1>
   <p id="result"></p>
+  <p id="unlock"></p>
+  <button type="button" id="share" hidden>Share score</button>
   <p class="how">Tap to hop out &middot; Swipe down to drop in</p>
   <p class="how keys" id="keys" hidden>Keys: Space or &uarr; to hop &middot; &darr; to drop</p>
   <p class="go" id="go">Tap to play</p>
-  <div id="levels" role="group" aria-label="Difficulty">
+  <div id="levels" role="group" aria-label="Mode">
+    <p id="daily-note" hidden>Same comets for everyone today</p>
     <button type="button" data-level="easy" aria-pressed="false">Easy</button>
     <button type="button" data-level="normal" aria-pressed="true">Normal</button>
     <button type="button" data-level="hard" aria-pressed="false">Hard</button>
+    <button type="button" data-level="daily" aria-pressed="false">Daily</button>
+  </div>
+</div>
+<div id="stats" role="dialog" aria-modal="true" aria-labelledby="stats-title" hidden>
+  <div class="panel">
+    <h2 id="stats-title">Stats</h2>
+    <dl id="stat-list"></dl>
+    <h3>Moons</h3>
+    <div id="skins"></div>
+    <button type="button" id="close-stats">Close</button>
   </div>
 </div>
 <p id="hint" aria-live="polite"></p>
