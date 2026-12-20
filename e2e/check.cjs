@@ -64,6 +64,31 @@ const server = http.createServer((req, res) => {
     await ctx.close();
   }
 
+  // 4. installable + works offline after first visit
+  {
+    const ctx = await browser.newContext({ ...devices['Pixel 7'] });
+    const page = await ctx.newPage();
+    await page.goto(url);
+    const href = await page.$eval('link[rel=manifest]', (l) => l.href).catch(() => null);
+    if (!href) fail('no manifest link');
+    else {
+      const m = await (await page.request.get(href)).json().catch(() => null);
+      if (!m || m.display !== 'standalone' || !m.icons?.some((i) => i.sizes === '512x512')) fail('manifest incomplete');
+      for (const i of m?.icons || []) if (!(await page.request.get(new URL(i.src, href).href)).ok()) fail('missing icon ' + i.src);
+    }
+    if (!(await page.request.get(url + 'apple-touch-icon.png')).ok()) fail('missing apple-touch-icon');
+    const ready = await page.evaluate(() => Promise.race([navigator.serviceWorker.ready.then(() => true), new Promise((r) => setTimeout(() => r(false), 4000))]));
+    if (!ready) fail('service worker not ready');
+    await ctx.setOffline(true);
+    const resp = await page.reload().catch((e) => fail('offline reload: ' + e.message));
+    if (resp !== undefined) {
+      await page.tap('body');
+      await page.waitForTimeout(300);
+      if (!(await page.$eval('#overlay', (o) => o.classList.contains('hidden')).catch(() => false))) fail('game not playable offline');
+    }
+    await ctx.close();
+  }
+
   await browser.close(); server.close();
   console.log(failed ? 'E2E FAILED' : 'E2E OK');
   process.exit(failed ? 1 : 0);
