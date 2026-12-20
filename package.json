@@ -1,0 +1,6 @@
+{
+  "name": "orbit-hop",
+  "private": true,
+  "type": "module",
+  "scripts": { "test": "node --test" }
+}
