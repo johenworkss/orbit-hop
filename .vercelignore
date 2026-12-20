@@ -1,0 +1,9 @@
+# Dev-only files: keep them out of the public deploy.
+docs/
+test/
+e2e/
+tools/
+node_modules/
+README.md
+package.json
+package-lock.json

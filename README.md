@@ -14,14 +14,15 @@ Open http://localhost:8000.
 ## Test
 
 ```bash
-node --test
+npm test
 ```
 
 ```bash
-node e2e/check.cjs
+npm install
+npm run e2e
 ```
 
-The second command needs Playwright with Chromium.
+`npm install` fetches Playwright for the browser check (run `npx playwright install chromium` once if it asks for a browser). `npm run icons` rebuilds the PNG icons from `icon.svg`.
 
 ## Deploy (Vercel)
 

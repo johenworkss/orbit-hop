@@ -71,7 +71,8 @@ addEventListener('keydown', (e) => {
   e.preventDefault();
 });
 addEventListener('contextmenu', (e) => e.preventDefault());
-document.addEventListener('gesturestart', (e) => e.preventDefault());
+// iOS pinch: block it mid-run only, so the menu text can still be zoomed.
+document.addEventListener('gesturestart', (e) => { if (playing) e.preventDefault(); });
 
 function glow(x, y, r, color) {
   const g = ctx.createRadialGradient(x, y, 0, x, y, r);
